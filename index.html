@@ -227,6 +227,11 @@ function listHTML(L,p,ui){const items=L.placed.map((q,i)=>({q,i})).sort((a,b)=>a
   if(p.list==='none')return `<div class="small muted">かくれている用語：${L.placed.length}こ</div>`;
   if(p.list==='hint')return `<ol style="margin:4px 0;padding-left:1.4em">${items.map(({q,i})=>`<li style="${ui&&FOUND.has(i)?'text-decoration:line-through;opacity:.5':''}">${esc(q.e.hint||'（ヒントなし）')}　<span style="color:#999">${'□'.repeat(q.e.ch.length)}</span></li>`).join('')}</ol>`;
   return `<div class="wl">${items.map(({q,i})=>`<span class="${ui&&FOUND.has(i)?'ok':''}">${esc(q.e.raw)}</span>`).join('')}</div>`}
+const resHTML=(L,p)=>L?`<div class="card"><div class="row"><button class="btn main" data-act="again">🔀 作りなおす</button><button class="btn" data-act="print">🖨 印刷</button><button class="btn ghost" data-act="play">⛶ 画面で遊ぶ</button><span class="small muted">${L.N}×${L.N}　${L.placed.length}語</span><label class="ck small" style="margin-left:auto"><input type="checkbox" id="showA" ${S.showA?'checked':''}>答え</label></div>
+     ${L.miss.length?`<div class="warnbox" style="margin-top:6px">入らなかった語：${L.miss.map(e=>esc(e.raw)).join('、')}（マスをふやしてください）</div>`:''}</div>
+     <div class="card"><div class="gw">${gridSVG(L,S.showA,true)}</div>${listHTML(L,p,true)}<div class="small muted" style="margin-top:6px">見つけた用語は、はじめの文字から終わりの文字までなぞると印がつきます。</div></div>`:'<div class="empty">2文字以上の用語を入れてください</div>';
+// 結果の所だけ書きかえる（入力らんを作り直すと、かな漢字の変換がとぎれるため）
+function upRes(){const h=$('#res');if(!h)return;h.innerHTML=resHTML(lay(),PZ());bind()}
 function render(){const p=PZ();$('#tabs').innerHTML='';
   $('#hdrR').innerHTML=`<select class="inp b" id="pSel">${S.pz.map(x=>`<option value="${x.id}" ${x===p?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="btn sm ghost" data-act="newP">＋</button>`;
   const L=lay();
@@ -236,9 +241,7 @@ function render(){const p=PZ();$('#tabs').innerHTML='';
      <label>向き <select class="inp" data-o="lv"><option value="1" ${p.lv===1?'selected':''}>やさしい（→↓）</option><option value="2" ${p.lv===2?'selected':''}>ふつう（＋ナナメ）</option><option value="3" ${p.lv===3?'selected':''}>むずかしい（さかさまも）</option></select></label></div>
     <div class="row"><label>一覧 <select class="inp" data-o="list"><option value="word" ${p.list==='word'?'selected':''}>用語を見せる</option><option value="hint" ${p.list==='hint'?'selected':''}>ヒントだけ（用語は考える）</option><option value="none" ${p.list==='none'?'selected':''}>数だけ</option></select></label>
      <label class="ck"><input type="checkbox" data-oc="small" ${p.small?'checked':''}>小さい字を大きく</label></div></div>
-   <div>${L?`<div class="card"><div class="row"><button class="btn main" data-act="again">🔀 作りなおす</button><button class="btn" data-act="print">🖨 印刷</button><button class="btn ghost" data-act="play">⛶ 画面で遊ぶ</button><span class="small muted">${L.N}×${L.N}　${L.placed.length}語</span><label class="ck small" style="margin-left:auto"><input type="checkbox" id="showA" ${S.showA?'checked':''}>答え</label></div>
-     ${L.miss.length?`<div class="warnbox" style="margin-top:6px">入らなかった語：${L.miss.map(e=>esc(e.raw)).join('、')}（マスをふやしてください）</div>`:''}</div>
-     <div class="card"><div class="gw">${gridSVG(L,S.showA,true)}</div>${listHTML(L,p,true)}<div class="small muted" style="margin-top:6px">見つけた用語は、はじめの文字から終わりの文字までなぞると印がつきます。</div></div>`:'<div class="empty">2文字以上の用語を入れてください</div>'}</div></div>`;
+   <div id="res">${resHTML(L,p)}</div></div>`;
   bind()}
 let DR=null;
 function cellOf(ev,svg){const m=svg.getScreenCTM().inverse();const q=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(m);return {y:Math.floor(q.y/CS),x:Math.floor(q.x/CS)}}
@@ -259,7 +262,7 @@ const ACT={
     const one=`<div style="font-family:sans-serif;break-inside:avoid">${head('')}<div style="text-align:center">${g(false)}</div><div style="font-size:${c>1?9:11}pt;margin-top:3mm">${listHTML(L,p,false).replace('class="wl"','style="display:flex;flex-wrap:wrap;gap:1mm 4mm"')}</div></div>`;
     printHTML(`<div style="page-break-after:always;display:grid;grid-template-columns:${c>1?'1fr 1fr':'1fr'};gap:6mm">${Array(c).fill(one).join('')}</div>${r.data.a?`<div style="font-family:sans-serif">${head('　解答')}<div style="text-align:center">${gridSVG(L,true,false).replace(/width="[\d.]+"/,`width="${(L.N*Math.min(180/L.N,10)).toFixed(1)}mm"`)}</div></div>`:''}`)}};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]&&!a.closest('dialog'))ACT[a.dataset.act](a)});
-let tmr;document.addEventListener('input',e=>{if(e.target.id==='wds'){PZ().words=e.target.value;save();clearTimeout(tmr);tmr=setTimeout(()=>{const st=e.target.selectionStart;render();const w=$('#wds');w.focus();w.setSelectionRange(st,st)},700)}});
+let tmr;document.addEventListener('input',e=>{if(e.target.id==='wds'){PZ().words=e.target.value;save();clearTimeout(tmr);tmr=setTimeout(upRes,700)}});
 document.addEventListener('change',e=>{const el=e.target,d=el.dataset,p=PZ();if(el.id==='pSel'){S.cur=el.value;save();render();return}if(el.id==='showA'){S.showA=el.checked;save();render();return}if(d.pn!=null){p.name=el.value;save();render();return}
   if(d.o){p[d.o]=d.o==='list'?el.value:+el.value;save();render();return}if(d.oc){p[d.oc]=el.checked;save();render()}});
 $('#logo').onclick=()=>render();
